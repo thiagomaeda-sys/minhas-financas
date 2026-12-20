@@ -23,13 +23,48 @@ test('Escala: alunos, aulas, bloqueios, totalizadores e recebimento em mês dist
     status: 'Confirmado'
   });
 
-  // Bloqueio Indisponível (valor 0, sem aluno/status)
-  escala.criarAula({
+  // Indisponibilidade exige aluno vinculado
+  assert.throws(
+    () =>
+      escala.criarAula({
+        tipo: 'indisponivel',
+        data_inicial: '2026-01-20',
+        data_final: '2026-01-21',
+        observacao: 'Viagem'
+      }),
+    /Selecione um aluno/
+  );
+
+  // Indisponibilidade vinculada ao aluno (valor 0, sem status, não afeta totalizadores)
+  const indispId = escala.criarAula({
     tipo: 'indisponivel',
+    aluno_id: mariaId,
     data_inicial: '2026-01-20',
     data_final: '2026-01-21',
     observacao: 'Viagem'
   });
+
+  // Aparece no calendário filtrado pelo aluno e na tabela com o nome do aluno
+  const calMaria = escala.getDadosCalendario(2026, 1, { alunoId: mariaId });
+  assert.equal(calMaria.aulas.length, 2);
+  const indispCal = calMaria.aulas.find((a) => a.id === indispId);
+  assert.ok(indispCal);
+  assert.equal(indispCal.aluno_id, mariaId);
+  assert.equal(indispCal.aluno_nome, 'Maria Silva');
+  assert.equal(indispCal.valor_total_centavos, 0);
+  assert.equal(indispCal.status, null);
+
+  // Não aparece ao filtrar por outro aluno
+  const calJoao = escala.getDadosCalendario(2026, 1, { alunoId: joaoId });
+  assert.equal(calJoao.aulas.length, 0);
+
+  // Aparece na tabela com aluno_nome preenchido e fica fora de "Apenas não pagas"
+  const tabJanIndisp = escala.getDadosTabela(2026, 1, { tipo: 'indisponivel' });
+  assert.equal(tabJanIndisp.length, 1);
+  assert.equal(tabJanIndisp[0].aluno_nome, 'Maria Silva');
+  const tabNaoPagas = escala.getDadosTabela(2026, 1, { apenasNaoPagas: true });
+  assert.equal(tabNaoPagas.length, 1);
+  assert.equal(tabNaoPagas[0].id, aulaJanId);
 
   // Totalizadores de Janeiro antes do pagamento
   const totJanAntes = escala.getTotalizadoresMes(2026, 1);

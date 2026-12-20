@@ -67,7 +67,7 @@ h1, h2, h3, h4, p {
   padding-bottom: calc(var(--bottom-bar-height) + 24px + env(safe-area-inset-bottom, 0px));
 }
 
-.app-view[hidden] {
+[hidden] {
   display: none !important;
 }
 

@@ -125,7 +125,7 @@ export function renderEscalaView(container, appState, onDataChange) {
                              const st = getStatusClasses(bar.aula);
                              const titleText =
                                bar.aula.tipo === 'indisponivel'
-                                 ? `Indisponível${bar.aula.observacao ? ` · ${bar.aula.observacao}` : ''}`
+                                 ? `${bar.aula.aluno_nome ? `${bar.aula.aluno_nome} · ` : ''}Indisponível${bar.aula.observacao ? ` · ${bar.aula.observacao}` : ''}`
                                  : `${bar.aula.aluno_nome || 'Aluno'} · ${bar.aula.status}`;
                              const contClasses = [
                                bar.continuesLeft ? 'calendar-bar--cont-left' : '',
@@ -210,7 +210,7 @@ export function renderEscalaView(container, appState, onDataChange) {
                <p class="empty-state__text">${
                  escalaApenasNaoPagas
                    ? 'Todas as suas aulas estão pagas/recebidas.'
-                   : 'Toque em "+ Aula" para agendar aulas ou bloquear datas.'
+                   : 'Toque em "+ Aula" para registrar aulas ou indisponibilidades dos alunos.'
                }</p>
              </div>`
           : `<div class="table-scroll">
@@ -233,7 +233,7 @@ export function renderEscalaView(container, appState, onDataChange) {
                        const st = getStatusClasses(au);
                        return `
                          <tr data-action="edit-aula" data-id="${au.id}">
-                           <td><strong>${escapeHtml(au.tipo === 'indisponivel' ? '—' : au.aluno_nome || '—')}</strong></td>
+                           <td><strong>${escapeHtml(au.aluno_nome || '—')}</strong></td>
                            <td class="font-mono-num">${escapeHtml(formatDateBR(au.data_inicial))}</td>
                            <td class="font-mono-num">${escapeHtml(formatDateBR(au.data_final))}</td>
                            <td class="font-mono-num">
@@ -399,14 +399,14 @@ function openAulaModal(aula, prefillDateISO, onDataChange) {
   const initDataPgto = aula?.data_pagamento || hoje;
 
   openModal({
-    title: isEdit ? 'Editar Registro da Escala' : 'Nova Aula / Bloqueio',
+    title: isEdit ? 'Editar Registro da Escala' : 'Nova Aula / Indisponibilidade',
     bodyHtml: `
       <form id="form-aula-modal" class="form-stack">
         <div class="form-group">
           <label class="form-label" for="aula-tipo">Tipo</label>
           <select id="aula-tipo" class="form-select">
             <option value="disponivel" ${initTipo === 'disponivel' ? 'selected' : ''}>Disponível (Aula)</option>
-            <option value="indisponivel" ${initTipo === 'indisponivel' ? 'selected' : ''}>Indisponível (Bloqueio de agenda)</option>
+            <option value="indisponivel" ${initTipo === 'indisponivel' ? 'selected' : ''}>Indisponível (Data do aluno)</option>
           </select>
         </div>
 
@@ -494,7 +494,6 @@ function openAulaModal(aula, prefillDateISO, onDataChange) {
       }
 
       const tipoSelect = sheet.querySelector('#aula-tipo');
-      const alunoWrap = sheet.querySelector('#aula-aluno-wrap');
       const finWrap = sheet.querySelector('#aula-financeiro-wrap');
       const dataIniEl = sheet.querySelector('#aula-data-ini');
       const dataFimEl = sheet.querySelector('#aula-data-fim');
@@ -514,7 +513,6 @@ function openAulaModal(aula, prefillDateISO, onDataChange) {
 
       const syncVisibility = () => {
         const isDisp = tipoSelect.value === 'disponivel';
-        alunoWrap.hidden = !isDisp;
         finWrap.hidden = !isDisp;
         qtdDiasEl.required = isDisp;
         valorDiaEl.required = isDisp;
@@ -569,7 +567,7 @@ function openAulaModal(aula, prefillDateISO, onDataChange) {
         const alunoSelect = sheet.querySelector('#aula-aluno');
         const payload = {
           tipo,
-          aluno_id: tipo === 'disponivel' ? (alunoSelect ? Number(alunoSelect.value) : null) : null,
+          aluno_id: alunoSelect ? Number(alunoSelect.value) : null,
           data_inicial: dataIniEl.value,
           data_final: dataFimEl.value,
           qtd_dias: tipo === 'disponivel' ? Number(qtdDiasEl.value) : undefined,

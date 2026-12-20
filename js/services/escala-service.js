@@ -68,10 +68,19 @@ export function createEscalaService(db = sqliteService, q = createQueries(db)) {
     const intervaloDias = diffDaysInclusive(data_inicial, data_final);
     const observacao = String(input.observacao || '').trim() || null;
 
+    const alunoId = Number(input.aluno_id);
+    if (!alunoId) {
+      throw new Error(
+        tipo === 'indisponivel'
+          ? 'Selecione um aluno para registrar a indisponibilidade.'
+          : 'Selecione um aluno para a aula.'
+      );
+    }
+
     if (tipo === 'indisponivel') {
       return {
         tipo: 'indisponivel',
-        aluno_id: null,
+        aluno_id: alunoId,
         data_inicial,
         data_final,
         qtd_dias: intervaloDias,
@@ -81,11 +90,6 @@ export function createEscalaService(db = sqliteService, q = createQueries(db)) {
         data_pagamento: null,
         observacao
       };
-    }
-
-    const alunoId = Number(input.aluno_id);
-    if (!alunoId) {
-      throw new Error('Selecione um aluno para a aula.');
     }
 
     const qtdDias =
@@ -254,8 +258,8 @@ export function createEscalaService(db = sqliteService, q = createQueries(db)) {
       const gridStart = weeks[0].startISO;
       const gridEnd = weeks[weeks.length - 1].endISO;
 
-      // Se houver filtro de aluno, exibe apenas aulas desse aluno;
-      // se "Todos os alunos", exibe todas as aulas + bloqueios Indisponível.
+      // Se houver filtro de aluno, exibe apenas os registros (disponíveis e indisponíveis) desse aluno;
+      // se "Todos os alunos", exibe os registros de todos os alunos.
       const aulas = q.getAulasNoPeriodo(gridStart, gridEnd, {
         alunoId: alunoId || null
       });
